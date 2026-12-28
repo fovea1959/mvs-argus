@@ -5,28 +5,29 @@
 typedef struct Shape Shape;
 typedef struct ShapeVtbl ShapeVtbl;
 
-/* Virtual Method Table */
+/* Virtual Method Table with Parent Link for Multi-Level RTTI */
 struct ShapeVtbl {
-    const char *type_name; /* Optional: useful for debugging/logging */
+    const ShapeVtbl *parent; /* NULL at root (Shape) */
+    const char      *type_name;
     int  (*area)(const Shape *self);
     void (*destroy)(Shape *self);
 };
 
-/* Base Class */
+/* Level 0 (Base): Shape */
 struct Shape {
     const ShapeVtbl *vptr;
     int x;
     int y;
 };
 
-/* Base Class Methods & RTTI */
 void        shp_init(Shape *self, const ShapeVtbl *vptr, int x, int y);
 void        shp_move(Shape *self, int dx, int dy);
 int         shp_area(const Shape *self);
 void        shp_free(Shape *self);
 const char *shp_type(const Shape *self);
+int         shp_isa(const Shape *self, const ShapeVtbl *target);
 
-/* Derived Class 1: Rectangle */
+/* Level 1: Rectangle -> Shape */
 typedef struct Rect {
     Shape base;
     int width;
@@ -34,17 +35,28 @@ typedef struct Rect {
 } Rect;
 
 Rect *rct_new(int x, int y, int w, int h);
-int   shp_is_r(const Shape *self); /* Returns 1 if Rect, 0 otherwise */
-Rect *rct_cast(Shape *self);       /* Safe downcast: returns NULL if not Rect */
+int   shp_is_r(const Shape *self);
+Rect *rct_cast(Shape *self);
 
-/* Derived Class 2: Circle */
+/* Level 1: Circle -> Shape */
 typedef struct Circle {
     Shape base;
     int radius;
 } Circle;
 
+void    cir_init(Circle *self, const ShapeVtbl *vptr, int x, int y, int r);
 Circle *cir_new(int x, int y, int r);
-int     shp_is_c(const Shape *self); /* Returns 1 if Circle, 0 otherwise */
-Circle *cir_cast(Shape *self);       /* Safe downcast: returns NULL if not Circle */
+int     shp_is_c(const Shape *self); /* True for Circle AND FilledCircle */
+Circle *cir_cast(Shape *self);       /* Safe downcast to Circle */
+
+/* Level 2: FilledCircle -> Circle -> Shape */
+typedef struct FilledCircle {
+    Circle base; /* Must be first member */
+    int color;
+} FilledCircle;
+
+FilledCircle *fcir_new(int x, int y, int r, int color);
+int           shp_isfc(const Shape *self); /* True only for FilledCircle */
+FilledCircle *fcir_cst(Shape *self);       /* Safe downcast to FilledCircle */
 
 #endif

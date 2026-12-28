@@ -2,27 +2,32 @@
 #include "shape.h"
 
 int main(void) {
-    Shape *shapes[2];
+    Shape *shapes[3];
     int i;
 
     shapes[0] = (Shape *)rct_new(10, 20, 5, 4);
     shapes[1] = (Shape *)cir_new(0, 0, 10);
+    shapes[2] = (Shape *)fcir_new(5, 5, 10, 42);
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 3; i++) {
         Shape *s = shapes[i];
         Circle *c;
-        Rect *r;
+        FilledCircle *fc;
 
         if (!s) continue;
 
-        printf("Type: %s | Area: %d", shp_type(s), shp_area(s));
+        printf("Type: %-12s | Area: %d", shp_type(s), shp_area(s));
 
-        /* Safe dynamic cast to access derived fields */
+        /* Matches BOTH Circle and FilledCircle */
         if ((c = cir_cast(s)) != NULL) {
-            printf(" | Radius: %d\n", c->radius);
-        } else if ((r = rct_cast(s)) != NULL) {
-            printf(" | WxH: %dx%d\n", r->width, r->height);
+            printf(" | Radius: %d", c->radius);
+
+            /* Matches ONLY FilledCircle */
+            if ((fc = fcir_cst(s)) != NULL) {
+                printf(" | Color: %d", fc->color);
+            }
         }
+        printf("\n");
 
         shp_free(s);
     }
