@@ -9,12 +9,22 @@ int main(void) {
     shapes[1] = (Shape *)cir_new(0, 0, 10);
 
     for (i = 0; i < 2; i++) {
-        if (shapes[i]) {
-            shp_move(shapes[i], 2, 3);
-            printf("Shape %d -> Pos: (%d,%d), Area: %d\n",
-                   i, shapes[i]->x, shapes[i]->y, shp_area(shapes[i]));
-            shp_free(shapes[i]);
+        Shape *s = shapes[i];
+        Circle *c;
+        Rect *r;
+
+        if (!s) continue;
+
+        printf("Type: %s | Area: %d", shp_type(s), shp_area(s));
+
+        /* Safe dynamic cast to access derived fields */
+        if ((c = cir_cast(s)) != NULL) {
+            printf(" | Radius: %d\n", c->radius);
+        } else if ((r = rct_cast(s)) != NULL) {
+            printf(" | WxH: %dx%d\n", r->width, r->height);
         }
+
+        shp_free(s);
     }
 
     return 0;
