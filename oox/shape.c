@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include "shape.h"
 
@@ -7,14 +8,19 @@ static int shp_def_area(const Shape *self) {
     return 0;
 }
 
+static void shp_def_draw(const Shape *self) {
+    printf("Shape at (%d,%d)", self->x, self->y);
+}
+
 static void shp_def_destroy(Shape *self) {
     free(self);
 }
 
 static const ShapeVtbl shape_vtable = {
-    NULL,           /* Root of hierarchy */
+    NULL,
     "Shape",
     shp_def_area,
+    shp_def_draw,
     shp_def_destroy
 };
 
@@ -33,8 +39,13 @@ void shp_move(Shape *self, int dx, int dy) {
 
 int shp_area(const Shape *self) {
     return (self && self->vptr && self->vptr->area)
-         ? self->vptr->area(self)
-         : 0;
+         ? self->vptr->area(self) : 0;
+}
+
+void shp_draw(const Shape *self) {
+    if (self && self->vptr && self->vptr->draw) {
+        self->vptr->draw(self);
+    }
 }
 
 void shp_free(Shape *self) {
@@ -45,11 +56,9 @@ void shp_free(Shape *self) {
 
 const char *shp_type(const Shape *self) {
     return (self && self->vptr && self->vptr->type_name)
-         ? self->vptr->type_name
-         : "Unknown";
+         ? self->vptr->type_name : "Unknown";
 }
 
-/* Walk vtable parent chain for multi-level is-a check */
 int shp_isa(const Shape *self, const ShapeVtbl *target) {
     const ShapeVtbl *v;
     if (!self || !target) return 0;
@@ -65,11 +74,18 @@ static int rct_area(const Shape *self) {
     return r->width * r->height;
 }
 
+static void rct_draw(const Shape *self) {
+    const Rect *r = (const Rect *)self;
+    shp_def_draw(self); /* super.draw() -> calls Shape's draw */
+    printf(" [Rect %dx%d]", r->width, r->height);
+}
+
 static const ShapeVtbl rect_vtable = {
-    &shape_vtable,  /* Parent class */
+    &shape_vtable,
     "Rect",
     rct_area,
-    shp_def_destroy /* Inherit default destructor */
+    rct_draw,
+    shp_def_destroy
 };
 
 Rect *rct_new(int x, int y, int w, int h) {
@@ -82,13 +98,8 @@ Rect *rct_new(int x, int y, int w, int h) {
     return r;
 }
 
-int shp_is_r(const Shape *self) {
-    return shp_isa(self, &rect_vtable);
-}
-
-Rect *rct_cast(Shape *self) {
-    return shp_is_r(self) ? (Rect *)self : NULL;
-}
+int shp_is_r(const Shape *self) { return shp_isa(self, &rect_vtable); }
+Rect *rct_cast(Shape *self) { return shp_is_r(self) ? (Rect *)self : NULL; }
 
 /* --- Level 1: Circle -> Shape --- */
 static int cir_area(const Shape *self) {
@@ -96,10 +107,17 @@ static int cir_area(const Shape *self) {
     return (314 * c->radius * c->radius) / 100;
 }
 
+static void cir_draw(const Shape *self) {
+    const Circle *c = (const Circle *)self;
+    shp_def_draw(self); /* super.draw() -> calls Shape's draw */
+    printf(" [Circle r=%d]", c->radius);
+}
+
 static const ShapeVtbl circle_vtable = {
-    &shape_vtable,  /* Parent class */
+    &shape_vtable,
     "Circle",
     cir_area,
+    cir_draw,
     shp_def_destroy
 };
 
@@ -116,19 +134,21 @@ Circle *cir_new(int x, int y, int radius) {
     return c;
 }
 
-int shp_is_c(const Shape *self) {
-    return shp_isa(self, &circle_vtable);
-}
-
-Circle *cir_cast(Shape *self) {
-    return shp_is_c(self) ? (Circle *)self : NULL;
-}
+int shp_is_c(const Shape *self) { return shp_isa(self, &circle_vtable); }
+Circle *cir_cast(Shape *self) { return shp_is_c(self) ? (Circle *)self : NULL; }
 
 /* --- Level 2: FilledCircle -> Circle -> Shape --- */
+static void fcir_draw(const Shape *self) {
+    const FilledCircle *fc = (const FilledCircle *)self;
+    cir_draw(self); /* super.draw() -> calls Circle's draw (which calls Shape's) */
+    printf(" [Fill color=%d]", fc->color);
+}
+
 static const ShapeVtbl fcircle_vtable = {
-    &circle_vtable, /* Parent class is Circle */
+    &circle_vtable,
     "FilledCircle",
-    cir_area,       /* Inherits Circle's area calculation */
+    cir_area,
+    fcir_draw,
     shp_def_destroy
 };
 
@@ -141,10 +161,5 @@ FilledCircle *fcir_new(int x, int y, int radius, int color) {
     return fc;
 }
 
-int shp_isfc(const Shape *self) {
-    return shp_isa(self, &fcircle_vtable);
-}
-
-FilledCircle *fcir_cst(Shape *self) {
-    return shp_isfc(self) ? (FilledCircle *)self : NULL;
-}
+int shp_isfc(const Shape *self) { return shp_isa(self, &fcircle_vtable); }
+FilledCircle *fcir_cst(Shape *self) { return shp_isfc(self) ? (FilledCircle *)self : NULL; }
