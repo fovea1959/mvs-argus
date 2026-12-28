@@ -72,7 +72,11 @@ typedef struct json_s {
   * @retval Null pointer if any was wrong in the parse process.
   * @retval If the parser process was successfully a valid handler of a json.
   *         This property is always unnamed and its type is JSON_OBJ. */
-json_t const* json_create( char* str, json_t mem[], unsigned int qty );
+json_t const* json_create( char* str, json_t mem[], unsigned int qty ) 
+#ifdef __CC370__
+	asm("J@CREATE")
+#endif
+;
 
 /** Get the name of a json property.
   * @param json A valid handler of a json property.
@@ -110,7 +114,11 @@ static inline json_t const* json_getSibling( json_t const* json ) {
   * @param property The name of property to get.
   * @retval The handler of the json property if found.
   * @retval Null pointer if not found. */
-json_t const* json_getProperty( json_t const* obj, char const* property );
+json_t const* json_getProperty( json_t const* obj, char const* property )
+#ifdef __CC370__
+	asm("J@GETPRO")
+#endif
+;
 
 
 /** Search a property by its name in a JSON object and return its value.
@@ -118,7 +126,11 @@ json_t const* json_getProperty( json_t const* obj, char const* property );
   * @param property The name of property to get.
   * @retval If found a pointer to null-terminated string with the value.
   * @retval Null pointer if not found or it is an array or an object. */
-char const* json_getPropertyValue( json_t const* obj, char const* property );
+char const* json_getPropertyValue( json_t const* obj, char const* property ) 
+#ifdef __CC370__
+	asm("J@GETPRV")
+#endif
+;
 
 /** Get the first property of a JSON object or array.
   * @param json A valid handler of a json property.
@@ -165,7 +177,11 @@ struct jsonPool_s {
   * @retval Null pointer if any was wrong in the parse process.
   * @retval If the parser process was successfully a valid handler of a json.
   *         This property is always unnamed and its type is JSON_OBJ. */
-json_t const* json_createWithPool( char* str, jsonPool_t* pool );
+json_t const* json_createWithPool( char* str, jsonPool_t* pool )
+#ifdef __CC370__
+	asm("J@CREPUL")
+#endif
+;
 
 /** @ } */
 

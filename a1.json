@@ -1,0 +1,8 @@
+{
+  "startup": [
+  ],
+
+  "watch": [
+    { "trigger": "IGB121", "action": { "reply": "FSIC" } }
+  ]
+}
