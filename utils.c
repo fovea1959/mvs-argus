@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 
+
 char * jsonType_str (jsonType_t type) {
   switch (type) {
     case JSON_ARRAY:   return "Arry";
@@ -22,6 +23,43 @@ char * json_str (json_t * j) {
   jsonType_t type = json_getType(j);
   strcat(rv, jsonType_str(type));
   return rv;
+}
+
+void json_dump (FILE * f, json_t const* json, int indent, bool doIndent, char * prefix) {
+  jsonType_t const type = json_getType( json );
+  bool const last = !json_getSibling( json );
+
+  // printf("** type %d, indent %d, first %d, last %d\n", type, indent, isFirst, isLast);
+  if ( type != JSON_OBJ && type != JSON_ARRAY ) {
+    char const* value = json_getValue( json );
+    if ( value ) {
+      char const* fmt = type == JSON_TEXT ? "\"%s\"": "%s";
+      if (doIndent) do_indent(f, indent, prefix);
+      fprintf(f, fmt, value);
+      if ( !last ) putchar(',');
+      fprintf(f, "\n");
+    }
+    return;
+  }
+
+  if (doIndent) do_indent(f, indent, prefix);
+  fprintf(f, "%s\n", type == JSON_OBJ? "{": "[" );
+
+  json_t const* child;
+  for( child = json_getChild( json ); child != 0; child = json_getSibling( child ) ) {
+    jsonType_t propertyType = json_getType( child );
+    char const* name = json_getName( child );
+    bool should_indent = true;
+    if ( name ) {
+      do_indent(f, indent+1, prefix);
+      fprintf(f, "\"%s\": ", name );
+      should_indent = false;
+    }
+    json_dump(f, child, indent+1, should_indent, prefix);
+  }
+
+  do_indent(f, indent, prefix);
+  fprintf(f, "%s%s\n", type == JSON_OBJ? "}": "]", last ? "" : "," );
 }
   
 
@@ -84,36 +122,24 @@ char *read_stream(FILE *fp, size_t *out_len) {
   return buffer;
 }
 
-/*
-char *strdup(const char *s) {
-  size_t len;
-  char *dup;
-
-  if (s == NULL) {
-    return NULL;
+void do_indent(FILE * f, int indent, char * prefix) {
+  int i;
+  if (prefix != NULL) fprintf(f, "%s", prefix);
+  for (i = 0; i < indent; i++) {
+    fprintf(f, " ");
   }
-
-  len = strlen(s) + 1;
-  dup = (char *)malloc(len);
-  if (dup != NULL) {
-    memcpy(dup, s, len);
-  }
-
-  return dup;
 }
-*/
 
-int str_cmp_upper(const char *s1, const char *s2) {
-  while (*s1 && *s2) {
-    int c1 = toupper((unsigned char)*s1);
-    int c2 = toupper((unsigned char)*s2);
-    if (c1 != c2) {
-      return c1 - c2;
+int my_strcasecmp(const char *s1, const char *s2) {
+    while (*s1 && *s2) {
+        int diff = tolower((unsigned char)*s1) - tolower((unsigned char)*s2);
+        if (diff != 0) {
+            return diff;
+        }
+        s1++;
+        s2++;
     }
-    s1++;
-    s2++;
-  }
-  return toupper((unsigned char)*s1) - toupper((unsigned char)*s2);
+    return tolower((unsigned char)*s1) - tolower((unsigned char)*s2);
 }
 
 char * actionType_str (enum ActionType at) {

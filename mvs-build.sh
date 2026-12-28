@@ -2,7 +2,7 @@
 
 P=argus
 
-cc370 ${P}.c tiny-json.c utils.c -o $P -flinker-output=xmit -Wl,--blocksize,6144
+cc370 ${P}.c tiny-json.c utils.c config.c -o $P -flinker-output=xmit -Wl,--blocksize,6144
 rc=$?
 
 if (( rc != 0 )); then
